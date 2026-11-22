@@ -49,6 +49,7 @@ export function createHomepageApiClient(electronAPI = window.electronAPI) {
     onNewChat: (handler) => electronAPI.onNewChat(handler),
     onConfigChanged: (handler) => electronAPI.onConfigChanged(handler),
     onContextMenuCommand: (handler) => electronAPI.onContextMenuCommand(handler),
-    onUpdateStatus: (handler) => electronAPI.onUpdateStatus?.(handler)
+    onUpdateStatus: (handler) => electronAPI.onUpdateStatus?.(handler),
+    onModelSelectionHealed: (handler) => electronAPI.onModelSelectionHealed?.(handler)
   }
 }

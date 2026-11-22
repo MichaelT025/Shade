@@ -707,6 +707,10 @@ async function init() {
   // Ctrl+R new chat handler
   window.electronAPI.onNewChat(handleNewChat)
 
+  window.electronAPI.onModelSelectionHealed?.((payload) => {
+    if (payload?.message) showToast(payload.message, 'info', 5000)
+  })
+
   // If the current session is deleted from the dashboard, reset the overlay.
   window.electronAPI.onSessionDeleted?.((sessionId) => {
     if (!sessionId || currentSessionId === sessionId) {

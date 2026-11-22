@@ -150,9 +150,8 @@ describe('ProviderRegistry', () => {
       expect(models.length).toBeGreaterThan(0)
 
       const modelIds = models.map(m => m.id)
-      expect(modelIds).toContain('gemini-2.0-flash-exp')
-      expect(modelIds).toContain('gemini-1.5-flash')
-      expect(modelIds).toContain('gemini-1.5-pro')
+      expect(modelIds).toContain('gemini-2.5-flash')
+      expect(modelIds).toContain('gemini-2.5-pro')
     })
 
     test('should get OpenAI models', () => {
@@ -280,9 +279,11 @@ describe('ProviderRegistry', () => {
     test('should set default models', () => {
       const config = ProviderRegistry.generateDefaultProvidersConfig()
 
-      expect(config.gemini.model).toBe('gemini-2.0-flash-exp')
+      expect(config.gemini.model).toBe('gemini-2.5-flash')
       expect(config.openai.model).toBe('gpt-4o')
       expect(config.anthropic.model).toBe('claude-sonnet-4-5')
+      expect(config.grok.model).toBe('grok-4')
+      expect(config.openrouter.model).toBe('anthropic/claude-sonnet-4.5')
     })
 
     test('should include baseUrl for openai-compatible providers', () => {

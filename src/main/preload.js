@@ -182,4 +182,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onUpdateStatus: (callback) => {
     ipcRenderer.on('update-status', (_event, status) => callback(status))
   },
+  onModelSelectionHealed: (callback) => {
+    ipcRenderer.on('model-selection-healed', (_event, payload) => callback(payload))
+  },
 })

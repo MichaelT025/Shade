@@ -428,6 +428,9 @@ async function init() {
   if (closeIcon) insertIcon(closeIcon, 'close', 'icon-svg')
 
   wireEvents()
+  window.electronAPI.onModelSelectionHealed?.((payload) => {
+    if (payload?.message) setStatus(payload.message)
+  })
 
   // Focus search on open
   setTimeout(() => {

@@ -2262,6 +2262,10 @@ async function init() {
     handleNewChat().catch(console.error)
   })
 
+  api.onModelSelectionHealed?.((payload) => {
+    if (payload?.message) showToast(payload.message, 'info', 5000)
+  })
+
   // Keep Configuration view in sync when model changes elsewhere (e.g. model switcher)
   api.onConfigChanged(async () => {
     try {

@@ -97,7 +97,7 @@ class ModelRefreshService {
       data.models
         .filter(m => m.supportedGenerationMethods?.includes('generateContent'))
         .forEach(model => {
-          // Extract model ID (e.g., "models/gemini-2.0-flash-exp" -> "gemini-2.0-flash-exp")
+          // Extract model ID (e.g., "models/gemini-2.5-flash" -> "gemini-2.5-flash")
           const modelId = model.name.replace('models/', '')
           models[modelId] = {
             name: model.displayName || modelId

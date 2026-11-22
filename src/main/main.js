@@ -246,6 +246,7 @@ app.whenReady().then(() => {
   ;(async () => {
     try {
       const ModelRefreshService = require('../services/model-refresh')
+      const { applyModelSelectionHeal, publishModelHeal } = require('../services/model-selection')
       const providerIds = LLMFactory.getAvailableProviders()
 
       await Promise.all(providerIds.map(async (providerId) => {
@@ -258,7 +259,13 @@ app.whenReady().then(() => {
 
         if (requiresApiKey && !apiKey && meta?.type !== 'anthropic') return
 
-        await ModelRefreshService.refreshModels(providerId, apiKey)
+        const result = await ModelRefreshService.refreshModels(providerId, apiKey)
+        if (result?.success) {
+          publishModelHeal(
+            applyModelSelectionHeal(configService, providerId, result.models),
+            { sendToWindows, broadcastConfigChanged }
+          )
+        }
       }))
     } catch (error) {
       console.error('Startup model refresh failed:', error)

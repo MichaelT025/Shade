@@ -17,12 +17,11 @@ const defaultProviders = {
     type: 'gemini',
     description: 'All Gemini models support vision',
     website: 'https://makersuite.google.com/app/apikey',
-    defaultModel: 'gemini-2.0-flash-exp',
+    defaultModel: 'gemini-2.5-flash',
     lastFetched: null,
     models: {
-      'gemini-2.0-flash-exp': { name: 'Gemini 2.0 Flash (Experimental)' },
-      'gemini-1.5-flash': { name: 'Gemini 1.5 Flash' },
-      'gemini-1.5-pro': { name: 'Gemini 1.5 Pro' }
+      'gemini-2.5-flash': { name: 'Gemini 2.5 Flash' },
+      'gemini-2.5-pro': { name: 'Gemini 2.5 Pro' }
     }
   },
   openai: {
@@ -87,11 +86,10 @@ const defaultProviders = {
     description: 'X.AI\'s vision-capable models',
     website: 'https://console.x.ai',
     baseUrl: 'https://api.x.ai/v1',
-    defaultModel: 'grok-vision-beta',
+    defaultModel: 'grok-4',
     lastFetched: null,
     models: {
-      'grok-vision-beta': { name: 'Grok Vision Beta' },
-      'grok-2-vision-1212': { name: 'Grok 2 Vision' }
+      'grok-4': { name: 'Grok 4' }
     }
   },
   openrouter: {
@@ -101,12 +99,12 @@ const defaultProviders = {
     description: 'Access multiple AI models through one API',
     website: 'https://openrouter.ai/keys',
     baseUrl: 'https://openrouter.ai/api/v1',
-    defaultModel: 'anthropic/claude-3.5-sonnet',
+    defaultModel: 'anthropic/claude-sonnet-4.5',
     lastFetched: null,
     models: {
-      'anthropic/claude-3.5-sonnet': { name: 'Claude 3.5 Sonnet' },
+      'anthropic/claude-sonnet-4.5': { name: 'Claude Sonnet 4.5' },
       'openai/gpt-4o': { name: 'GPT-4o' },
-      'google/gemini-pro-1.5': { name: 'Gemini Pro 1.5' },
+      'google/gemini-2.5-flash': { name: 'Gemini 2.5 Flash' },
       'meta-llama/llama-3.2-11b-vision-instruct:free': { name: 'Llama 3.2 11B Vision (Free)' }
     }
   },
@@ -338,6 +336,10 @@ function getDefaultModels(providerId) {
   return JSON.parse(JSON.stringify(defaultProviders[providerId]?.models || {}))
 }
 
+function getBundledDefaultModel(providerId) {
+  return defaultProviders[providerId]?.defaultModel || ''
+}
+
 /**
  * Generate default providers config object for config-service
  * @returns {Object} Default providers config
@@ -403,6 +405,7 @@ module.exports = {
   getModels,
   getModelCapabilities,
   getDefaultModels,
+  getBundledDefaultModel,
   generateDefaultProvidersConfig,
   updateProviderModels
 }
