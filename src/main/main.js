@@ -304,6 +304,7 @@ app.whenReady().then(() => {
 
   registerSessionIpcHandlers({
     sessionStorage,
+    configService,
     sendToWindows
   })
 

@@ -694,4 +694,27 @@ describe('SessionStorage', () => {
       expect(result).toContain('testetcpasswd.json')
     })
   })
+
+  describe('Delete all session data', () => {
+    test('removes readable sessions, corrupt files, and screenshot folders', async () => {
+      const saved = await sessionStorage.saveSession({
+        messages: [{ type: 'user', text: 'Hello', hasScreenshot: false }]
+      })
+      const configPath = path.join(testDir, 'data', 'config.json')
+      await fs.writeFile(configPath, '{"activeProvider":"gemini"}', 'utf8')
+      await fs.writeFile(path.join(sessionStorage.sessionsDir, 'corrupt.json'), '{not json', 'utf8')
+      const orphanDir = path.join(sessionStorage.screenshotsDir, 'orphan-session')
+      await fs.mkdir(orphanDir, { recursive: true })
+      await fs.writeFile(path.join(orphanDir, 'shot.jpg'), 'image')
+
+      await sessionStorage.deleteAllSessionData()
+
+      const sessions = await fs.readdir(sessionStorage.sessionsDir)
+      const screenshots = await fs.readdir(sessionStorage.screenshotsDir)
+      expect(sessions).toEqual([])
+      expect(screenshots).toEqual([])
+      expect(await fs.readFile(configPath, 'utf8')).toContain('gemini')
+      await expect(sessionStorage.loadSession(saved.id)).rejects.toThrow()
+    })
+  })
 })

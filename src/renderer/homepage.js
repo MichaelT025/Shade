@@ -2076,6 +2076,8 @@ async function init() {
   closeBtn?.addEventListener('click', () => api.closeDashboard())
 
   sessionsDeleteAllBtn?.addEventListener('click', () => {
+    const clearSettingsInput = document.getElementById('delete-all-data-clear-settings')
+    if (clearSettingsInput) clearSettingsInput.checked = false
     deleteAllDataModal?.classList.add('open')
     const iconSpan = deleteAllDataModal?.querySelector('[data-icon="trash"]')
     if (iconSpan) insertIcon(iconSpan, 'trash')
@@ -2090,10 +2092,16 @@ async function init() {
       deleteAllDataConfirm.disabled = true
       deleteAllDataConfirm.textContent = 'Deleting...'
 
-      const result = await api.deleteAllData()
+      const clearSettings = !!document.getElementById('delete-all-data-clear-settings')?.checked
+      const result = await api.deleteAllData({ clearSettings })
 
       if (result?.success) {
-        showToast('All data deleted', 'success')
+        showToast(
+          result.clearedSettings
+            ? 'Conversations, screenshots, API keys, and settings deleted'
+            : 'Conversations and screenshots deleted',
+          'success'
+        )
         // Refresh UI state
         cachedModes = null
         cachedProvidersMeta = null

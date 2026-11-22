@@ -1,6 +1,23 @@
 const { ipcMain, Menu, BrowserWindow } = require('electron')
 
-function registerSessionIpcHandlers({ sessionStorage, sendToWindows }) {
+async function performDeleteAllData({ sessionStorage, configService, clearSettings = false }) {
+  if (!sessionStorage) {
+    return { success: false, error: 'Session storage not initialized' }
+  }
+
+  await sessionStorage.deleteAllSessionData()
+
+  if (clearSettings) {
+    if (!configService?.clearAll) {
+      return { success: false, error: 'Config service not initialized' }
+    }
+    configService.clearAll()
+  }
+
+  return { success: true, clearedSettings: !!clearSettings }
+}
+
+function registerSessionIpcHandlers({ sessionStorage, configService, sendToWindows }) {
   ipcMain.handle('save-session', async (_event, session) => {
     try {
       if (!sessionStorage) {
@@ -88,23 +105,20 @@ function registerSessionIpcHandlers({ sessionStorage, sendToWindows }) {
     }
   })
 
-  ipcMain.handle('delete-all-data', async () => {
+  ipcMain.handle('delete-all-data', async (_event, options) => {
     try {
-      if (!sessionStorage) {
-        return { success: false, error: 'Session storage not initialized' }
+      const result = await performDeleteAllData({
+        sessionStorage,
+        configService,
+        clearSettings: options?.clearSettings === true
+      })
+
+      if (result.success) {
+        sendToWindows('session-deleted', null)
+        if (result.clearedSettings) sendToWindows('config-changed')
       }
 
-      const sessions = await sessionStorage.getAllSessions()
-      await Promise.all((sessions || []).map(async (s) => {
-        try {
-          await sessionStorage.deleteSession(s.id)
-        } catch (e) {
-          console.error('Failed to delete session during wipe:', s?.id, e)
-        }
-      }))
-
-      sendToWindows('session-deleted', null)
-      return { success: true }
+      return result
     } catch (error) {
       console.error('Failed to delete all data:', error)
       return { success: false, error: error.message }
@@ -200,5 +214,6 @@ function registerSessionIpcHandlers({ sessionStorage, sendToWindows }) {
 }
 
 module.exports = {
+  performDeleteAllData,
   registerSessionIpcHandlers
 }

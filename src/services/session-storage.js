@@ -451,6 +451,14 @@ class SessionStorage {
     return true
   }
 
+  async deleteAllSessionData() {
+    await fs.rm(this.sessionsDir, { recursive: true, force: true })
+    await fs.rm(this.screenshotsDir, { recursive: true, force: true })
+    await fs.mkdir(this.sessionsDir, { recursive: true })
+    await fs.mkdir(this.screenshotsDir, { recursive: true })
+    return true
+  }
+
   async renameSession(id, newTitle) {
     // Load session to verify existence and get content
     const session = await this.loadSession(id)

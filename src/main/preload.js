@@ -141,7 +141,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   hideWindow: () => ipcRenderer.invoke('hide-window'),
-  deleteAllData: () => ipcRenderer.invoke('delete-all-data'),
+  deleteAllData: (options) => ipcRenderer.invoke('delete-all-data', options || {}),
   setCollapsed: (collapsed, height) => ipcRenderer.send('set-collapsed', { collapsed, height }),
   resumeSessionInOverlay: (sessionId) => ipcRenderer.invoke('resume-session-in-overlay', sessionId),
   startNewChatInOverlay: () => ipcRenderer.invoke('start-new-chat-in-overlay'),
