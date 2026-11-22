@@ -3,6 +3,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
 import { EventEmitter } from 'node:events'
+import { createRequire } from 'node:module'
+
+const nodeRequire = createRequire(import.meta.url)
 
 function windowHarness() {
   const ipcMain = new EventEmitter()
@@ -42,6 +45,7 @@ function windowHarness() {
     console: { log: vi.fn() }, setTimeout, clearTimeout,
     require: (id) => {
       if (id === 'path') return path
+      if (id === '../focused-shortcuts') return nodeRequire(path.join(import.meta.dirname, '../focused-shortcuts.js'))
       if (id === 'electron') return {
         BrowserWindow: FakeWindow, ipcMain,
         screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) }
@@ -123,5 +127,29 @@ describe('overlay shortcut visibility lifecycle', () => {
     manager.showMainWindow('test')
     win.emit('closed')
     expect(onOverlayHide).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('focused Shade window shortcuts', () => {
+  test('Ctrl+R in the overlay starts a new chat and does not fall through', () => {
+    const { manager } = windowHarness()
+    const win = manager.getMainWindow()
+    const event = { preventDefault: vi.fn() }
+
+    win.webContents.emit('before-input-event', event, { type: 'keyDown', key: 'r', control: true })
+
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(win.webContents.send).toHaveBeenCalledWith('new-chat')
+  })
+
+  test('Ctrl+Enter is left to the global quick-send shortcut', () => {
+    const { manager } = windowHarness()
+    const win = manager.getMainWindow()
+    const event = { preventDefault: vi.fn() }
+
+    win.webContents.emit('before-input-event', event, { type: 'keyDown', key: 'Enter', control: true })
+
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(win.webContents.send).not.toHaveBeenCalled()
   })
 })

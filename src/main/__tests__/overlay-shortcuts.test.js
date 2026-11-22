@@ -76,4 +76,16 @@ describe('overlay shortcuts while another application is active', () => {
     expect(callbacks.has('CommandOrControl+Shift+/')).toBe(false)
     expect(context.overlayShortcuts.size).toBe(0)
   })
+
+  test('new chat, collapse, capture, and the model switcher are not global', () => {
+    const { context, callbacks } = shortcutHarness()
+    context.registerOverlayShortcuts()
+    expect(callbacks.has('CommandOrControl+R')).toBe(false)
+    expect(callbacks.has('CommandOrControl+\'')).toBe(false)
+    expect(callbacks.has('CommandOrControl+Shift+S')).toBe(false)
+    expect(callbacks.has('CommandOrControl+M')).toBe(false)
+    expect(callbacks.has('CommandOrControl+Shift+M')).toBe(false)
+    expect(callbacks.has('CommandOrControl+Enter')).toBe(true)
+    expect(callbacks.has('CommandOrControl+Shift+/')).toBe(true)
+  })
 })

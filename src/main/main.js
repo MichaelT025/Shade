@@ -104,7 +104,9 @@ function createTray() {
   })
 }
 
-// Register overlay-specific shortcuts (only active when overlay is visible)
+// Ctrl+Shift+/ focuses the composer, and Ctrl+Enter sends, while another
+// application has keyboard focus. New chat, collapse, capture, and the model
+// switcher are handled only while a Shade window is focused.
 function registerOverlayShortcuts() {
   // Focus the composer without changing overlay visibility.
   if (!overlayShortcuts.has('CommandOrControl+Shift+/')) {
@@ -125,50 +127,6 @@ function registerOverlayShortcuts() {
     })
     if (success) overlayShortcuts.set('CommandOrControl+Enter', true)
     else console.warn('Could not register overlay shortcut: CommandOrControl+Enter')
-  }
-
-  // Ctrl+R to start new chat
-  if (!overlayShortcuts.has('CommandOrControl+R')) {
-    const success = globalShortcut.register('CommandOrControl+R', () => {
-      const mainWindow = windowManager?.getMainWindow()
-      if (mainWindow) {
-        mainWindow.webContents.send('new-chat')
-      }
-    })
-    if (success) overlayShortcuts.set('CommandOrControl+R', true)
-  }
-
-  // Ctrl+' to toggle overlay collapse
-  if (!overlayShortcuts.has('CommandOrControl+\'')) {
-    const success = globalShortcut.register('CommandOrControl+\'', () => {
-      const mainWindow = windowManager?.getMainWindow()
-      if (mainWindow) {
-        mainWindow.webContents.send('toggle-collapse')
-      }
-    })
-    if (success) overlayShortcuts.set('CommandOrControl+\'', true)
-  }
-
-  // Ctrl+Shift+S to capture screenshot
-  if (!overlayShortcuts.has('CommandOrControl+Shift+S')) {
-    const success = globalShortcut.register('CommandOrControl+Shift+S', () => {
-      const mainWindow = windowManager?.getMainWindow()
-      if (mainWindow) {
-        mainWindow.webContents.send('capture-screenshot')
-      }
-    })
-    if (success) overlayShortcuts.set('CommandOrControl+Shift+S', true)
-  }
-
-  // Ctrl+M to open model switcher
-  const modelSwitcherShortcut = process.platform === 'darwin'
-    ? 'CommandOrControl+Shift+M'
-    : 'CommandOrControl+M'
-  if (!overlayShortcuts.has(modelSwitcherShortcut)) {
-    const success = globalShortcut.register(modelSwitcherShortcut, () => {
-      windowManager?.toggleModelSwitcherWindow()
-    })
-    if (success) overlayShortcuts.set(modelSwitcherShortcut, true)
   }
 }
 
