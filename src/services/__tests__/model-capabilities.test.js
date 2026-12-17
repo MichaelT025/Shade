@@ -60,6 +60,11 @@ describe('provider capability foundation', () => {
   })
 
   test('Anthropic offline refresh uses the same bundled catalog', async () => {
-    expect(await refresh.fetchAnthropicModels()).toEqual(registry.getDefaultModels('anthropic'))
+    expect(await refresh.refreshModels('anthropic')).toEqual({
+      success: true,
+      canReconcileSelection: false,
+      models: registry.getDefaultModels('anthropic')
+    })
+    expect(registry.getProvider('anthropic').lastFetched).toBeNull()
   })
 })

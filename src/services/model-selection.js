@@ -107,11 +107,17 @@ function publishModelHeal(result, { sendToWindows, broadcastConfigChanged } = {}
   return result
 }
 
+function healModelSelectionAfterRefresh(configService, providerId, refresh, notifications) {
+  if (!refresh?.success || !refresh.canReconcileSelection) return { changed: false, message: '' }
+  return publishModelHeal(applyModelSelectionHeal(configService, providerId, refresh.models), notifications)
+}
+
 module.exports = {
   selectAvailableModel,
   reconcileSelectedModel,
   reconcileStoredSelection,
   buildHealNotice,
   applyModelSelectionHeal,
-  publishModelHeal
+  publishModelHeal,
+  healModelSelectionAfterRefresh
 }

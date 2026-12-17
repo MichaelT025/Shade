@@ -204,7 +204,7 @@ app.whenReady().then(() => {
   ;(async () => {
     try {
       const ModelRefreshService = require('../services/model-refresh')
-      const { applyModelSelectionHeal, publishModelHeal } = require('../services/model-selection')
+      const { healModelSelectionAfterRefresh } = require('../services/model-selection')
       const providerIds = LLMFactory.getAvailableProviders()
 
       await Promise.all(providerIds.map(async (providerId) => {
@@ -215,15 +215,10 @@ app.whenReady().then(() => {
           ? meta.requiresApiKey
           : meta?.type !== 'openai-compatible'
 
-        if (requiresApiKey && !apiKey && meta?.type !== 'anthropic') return
+        if (requiresApiKey && !apiKey) return
 
         const result = await ModelRefreshService.refreshModels(providerId, apiKey)
-        if (result?.success) {
-          publishModelHeal(
-            applyModelSelectionHeal(configService, providerId, result.models),
-            { sendToWindows, broadcastConfigChanged }
-          )
-        }
+        healModelSelectionAfterRefresh(configService, providerId, result, { sendToWindows, broadcastConfigChanged })
       }))
     } catch (error) {
       console.error('Startup model refresh failed:', error)
