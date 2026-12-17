@@ -2106,11 +2106,11 @@ async function init() {
         cachedModes = null
         cachedProvidersMeta = null
         cachedActiveProvider = null
-        await loadSessions().catch(console.error)
       } else {
         showToast(result?.error || 'Failed to delete data', 'error')
       }
 
+      await loadSessions().catch(console.error)
       deleteAllDataModal?.classList.remove('open')
     } catch (error) {
       console.error('Failed to delete all data:', error)

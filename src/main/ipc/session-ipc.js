@@ -11,7 +11,15 @@ async function performDeleteAllData({ sessionStorage, configService, clearSettin
     if (!configService?.clearAll) {
       return { success: false, error: 'Config service not initialized' }
     }
-    configService.clearAll()
+    try {
+      configService.clearAll()
+    } catch (error) {
+      console.error('Failed to clear settings:', error)
+      return {
+        success: false,
+        error: 'Conversations and screenshots were deleted. Shade could not delete API keys and settings.'
+      }
+    }
   }
 
   return { success: true, clearedSettings: !!clearSettings }

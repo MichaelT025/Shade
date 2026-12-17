@@ -325,12 +325,34 @@ describe('ConfigService', () => {
     test('should clear all configuration', () => {
       configService.setApiKey('gemini', 'test-key')
       configService.setActiveProvider('openai')
+      const legacyPath = path.join(testDir, 'shade-config.json')
+      fs.writeFileSync(legacyPath, fs.readFileSync(configPath))
 
-      configService.clearAll()
+      try {
+        configService.clearAll()
+        expect(fs.existsSync(legacyPath)).toBe(false)
+        const reloaded = new ConfigService(testDir)
+        expect(reloaded.getActiveProvider()).toBe('gemini')
+        expect(reloaded.getApiKey('gemini')).toBe('')
+      } finally {
+        fs.rmSync(legacyPath, { force: true })
+      }
+    })
 
-      expect(configService.getActiveProvider()).toBe('gemini')
-      // clearAll resets config to defaults
-      expect(configService.getActiveProvider()).toBeDefined()
+    test('keeps the current settings and reports a failed reset write', () => {
+      configService.setApiKey('gemini', 'test-key')
+      const before = fs.readFileSync(configPath, 'utf8')
+      const rename = vi.spyOn(fs, 'renameSync').mockImplementationOnce(() => {
+        throw new Error('Permission denied')
+      })
+
+      try {
+        expect(() => configService.clearAll()).toThrow('Permission denied')
+        expect(fs.readFileSync(configPath, 'utf8')).toBe(before)
+        expect(configService.getApiKey('gemini')).toBe('test-key')
+      } finally {
+        rename.mockRestore()
+      }
     })
   })
 

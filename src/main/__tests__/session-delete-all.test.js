@@ -38,4 +38,15 @@ describe('delete all data', () => {
     expect(result.success).toBe(false)
     expect(sessionStorage.deleteAllSessionData).toHaveBeenCalledTimes(1)
   })
+
+  test('reports a settings write failure after deleting session data', async () => {
+    const sessionStorage = { deleteAllSessionData: vi.fn(async () => true) }
+    const configService = { clearAll: vi.fn(() => { throw new Error('Permission denied') }) }
+
+    const result = await performDeleteAllData({ sessionStorage, configService, clearSettings: true })
+
+    expect(result.success).toBe(false)
+    expect(result.error).toContain('Shade could not delete API keys and settings')
+    expect(sessionStorage.deleteAllSessionData).toHaveBeenCalledBefore(configService.clearAll)
+  })
 })
