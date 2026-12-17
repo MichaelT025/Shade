@@ -104,8 +104,8 @@ function migrateConfig(oldConfig) {
   }
 
   // Migrate provider configs
-  if (oldConfig.geminiConfig) {
-    newConfig.providers.gemini.model = oldConfig.geminiConfig.model || 'gemini-2.5-flash'
+  if (oldConfig.geminiConfig?.model) {
+    newConfig.providers.gemini.model = oldConfig.geminiConfig.model
   }
   if (oldConfig.openaiConfig) {
     newConfig.providers.openai.model = oldConfig.openaiConfig.model || 'gpt-4.1'

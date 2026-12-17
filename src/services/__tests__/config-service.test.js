@@ -66,6 +66,27 @@ describe('ConfigService', () => {
       expect(geminiConfig.model).toBeTruthy()
     })
 
+    test('migrates retired catalog defaults and preserves an existing selection', () => {
+      const providersPath = path.join(testDir, 'data', 'providers.json')
+      const catalog = JSON.parse(fs.readFileSync(providersPath, 'utf8'))
+      catalog.gemini.defaultModel = 'gemini-2.5-flash'
+      catalog.gemini.models['gemini-2.5-flash'] = { name: 'Gemini 2.5 Flash' }
+      catalog.grok.defaultModel = 'grok-4'
+      catalog.grok.models['grok-4'] = { name: 'Grok 4' }
+      fs.writeFileSync(providersPath, JSON.stringify(catalog))
+      configService.setProviderConfig('gemini', { model: 'my-selected-model' })
+
+      const upgraded = new ConfigService(testDir)
+      expect(upgraded.getProviderConfig('gemini').model).toBe('my-selected-model')
+      const updatedCatalog = JSON.parse(fs.readFileSync(providersPath, 'utf8'))
+      expect(updatedCatalog.gemini.models).not.toHaveProperty('gemini-2.5-flash')
+      expect(updatedCatalog.grok.models).not.toHaveProperty('grok-4')
+
+      upgraded.clearAll()
+      expect(upgraded.getProviderConfig('gemini').model).toBe('gemini-3.5-flash-lite')
+      expect(upgraded.getProviderConfig('grok').model).toBe('grok-4.3')
+    })
+
     test('should initialize with default modes', () => {
       const modes = configService.getModes()
       expect(Array.isArray(modes)).toBe(true)

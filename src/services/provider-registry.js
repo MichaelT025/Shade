@@ -10,6 +10,12 @@ const { writeFileAtomicSync } = require('./utils/atomic-write')
 const { getModelCapabilities: resolveCapabilities, mergeModelMetadata } = require('./model-capabilities')
 const { providers: gatewayProviders } = require('./providers/gateway-catalog')
 
+const retiredBundledModels = {
+  gemini: ['gemini-2.0-flash-exp', 'gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+  grok: ['grok-vision-beta', 'grok-2-vision-1212', 'grok-4'],
+  openrouter: ['anthropic/claude-3.5-sonnet', 'google/gemini-pro-1.5', 'google/gemini-2.5-flash']
+}
+
 // Default providers JSON (embedded fallback)
 const defaultProviders = {
   gemini: {
@@ -17,11 +23,11 @@ const defaultProviders = {
     type: 'gemini',
     description: 'All Gemini models support vision',
     website: 'https://makersuite.google.com/app/apikey',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
     lastFetched: null,
     models: {
-      'gemini-2.5-flash': { name: 'Gemini 2.5 Flash' },
-      'gemini-2.5-pro': { name: 'Gemini 2.5 Pro' }
+      'gemini-3.5-flash-lite': { name: 'Gemini 3.5 Flash-Lite', capabilities: { vision: true } },
+      'gemini-3.8-flash': { name: 'Gemini 3.8 Flash', capabilities: { vision: true } }
     }
   },
   openai: {
@@ -86,10 +92,10 @@ const defaultProviders = {
     description: 'X.AI\'s vision-capable models',
     website: 'https://console.x.ai',
     baseUrl: 'https://api.x.ai/v1',
-    defaultModel: 'grok-4',
+    defaultModel: 'grok-4.3',
     lastFetched: null,
     models: {
-      'grok-4': { name: 'Grok 4' }
+      'grok-4.3': { name: 'Grok 4.3', capabilities: { vision: true } }
     }
   },
   openrouter: {
@@ -104,7 +110,7 @@ const defaultProviders = {
     models: {
       'anthropic/claude-sonnet-4.5': { name: 'Claude Sonnet 4.5' },
       'openai/gpt-4o': { name: 'GPT-4o' },
-      'google/gemini-2.5-flash': { name: 'Gemini 2.5 Flash' },
+      'google/gemini-3.5-flash-lite': { name: 'Gemini 3.5 Flash-Lite', capabilities: { vision: true } },
       'meta-llama/llama-3.2-11b-vision-instruct:free': { name: 'Llama 3.2 11B Vision (Free)' }
     }
   },
@@ -208,9 +214,19 @@ function loadProviders() {
             providers[providerId].verificationNotice = providerData.verificationNotice
             needsSave = true
           }
-          // Update models for existing provider if default has more models
           const existingModels = providers[providerId].models || {}
           const defaultModels = providerData.models || {}
+          const retiredModels = retiredBundledModels[providerId] || []
+          if (retiredModels.includes(providers[providerId].defaultModel)) {
+            providers[providerId].defaultModel = providerData.defaultModel
+            needsSave = true
+          }
+          for (const modelId of retiredModels) {
+            if (Object.hasOwn(existingModels, modelId)) {
+              delete existingModels[modelId]
+              needsSave = true
+            }
+          }
 
           // Add any missing models from defaults
           for (const [modelId, modelData] of Object.entries(defaultModels)) {

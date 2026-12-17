@@ -333,12 +333,12 @@ Tracks completed items against the audit findings. Branch: `fixes`.
 
 #### ✅ §3.2 First-run default models are retired IDs — FIXED
 - **Commit:** `bf064cb fix(models): replace retired first-run defaults and heal missing selections`
-- **What was done:** New configs now start on `gemini-2.5-flash`, `grok-4`, and `anthropic/claude-sonnet-4.5` instead of `gemini-2.0-flash-exp`, `grok-vision-beta`, and `anthropic/claude-3.5-sonnet`. After a successful model refresh, a stored provider selection or mode override that is absent from the fetched list is replaced with the bundled default when that id is still listed, otherwise the first vision-capable model, otherwise the first listed model. The change is broadcast as `model-selection-healed`.
+- **What was done:** New configs use `gemini-3.5-flash-lite`, `grok-4.3`, and `anthropic/claude-sonnet-4.5` for Gemini, Grok, and OpenRouter. Gemini fetches every catalog page before replacing a missing selection or mode override. Anthropic uses its offline catalog for display and preserves stored selections. Shade notifies the user when it replaces a model.
 - **Tests:** `src/services/__tests__/model-selection.test.js`.
 
 #### ✅ §2.2 "Delete Everything" doesn't delete everything — FIXED
 - **Commit:** `7afbd43 fix(privacy): wipe every conversation and screenshot, and keep settings unless asked`
-- **What was done:** `delete-all-data` removes the sessions and screenshots directories outright, including corrupt session files and orphaned screenshot folders, then recreates the empty directories. `config.json` and `providers.json` stay unless the dashboard checkbox "Also delete API keys and settings" is checked, which calls `configService.clearAll()`. The modal copy states that split.
+- **What was done:** `delete-all-data` waits for active autosaves, removes current and legacy session files and screenshots, and rejects saves from before the wipe. With "Also delete API keys and settings" checked, Shade removes any legacy copy of the config and writes the default settings to disk before reporting success.
 - **Tests:** session-storage directory wipe, and `performDeleteAllData` with and without `clearSettings`.
 
 #### ✅ §3.4 Overlay shortcuts hijack the whole OS — FIXED
