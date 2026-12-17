@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto')
 const { ipcMain, screen } = require('electron')
 const LLMFactory = require('../../services/llm-factory')
+const { healModelSelectionAfterRefresh } = require('../../services/model-selection')
 
 function registerConfigIpcHandlers({ configService, updateService, sendToWindows, broadcastConfigChanged, getMainWindow }) {
   ipcMain.handle('get-active-model-capabilities', async () => {
@@ -417,7 +418,8 @@ function registerConfigIpcHandlers({ configService, updateService, sendToWindows
       const result = await ModelRefreshService.refreshModels(providerId, apiKey)
 
       if (result.success) {
-        return { success: true, models: result.models }
+        const heal = healModelSelectionAfterRefresh(configService, providerId, result, { sendToWindows, broadcastConfigChanged })
+        return { success: true, models: result.models, modelChanged: heal.changed, message: heal.message }
       }
       return { success: false, error: result.error }
     } catch (error) {

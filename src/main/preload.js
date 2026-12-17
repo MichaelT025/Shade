@@ -41,7 +41,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Listen for session deletion (from dashboard)
   onSessionDeleted: (callback) => {
-    ipcRenderer.on('session-deleted', (_event, sessionId) => callback(sessionId))
+    ipcRenderer.on('session-deleted', (_event, sessionId, generation) => callback(sessionId, generation))
   },
 
   // Listen for config changes (from settings window)
@@ -141,7 +141,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   hideWindow: () => ipcRenderer.invoke('hide-window'),
-  deleteAllData: () => ipcRenderer.invoke('delete-all-data'),
+  deleteAllData: (options) => ipcRenderer.invoke('delete-all-data', options || {}),
   setCollapsed: (collapsed, height) => ipcRenderer.send('set-collapsed', { collapsed, height }),
   resumeSessionInOverlay: (sessionId) => ipcRenderer.invoke('resume-session-in-overlay', sessionId),
   startNewChatInOverlay: () => ipcRenderer.invoke('start-new-chat-in-overlay'),
@@ -161,7 +161,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkModelCacheStale: (providerId) => ipcRenderer.invoke('check-model-cache-stale', providerId),
 
   // Session storage
-  saveSession: (session) => ipcRenderer.invoke('save-session', session),
+  getSessionSaveGeneration: () => ipcRenderer.invoke('get-session-save-generation'),
+  saveSession: (session, generation) => ipcRenderer.invoke('save-session', session, generation),
   loadSession: (id) => ipcRenderer.invoke('load-session', id),
   getAllSessions: () => ipcRenderer.invoke('get-all-sessions'),
   deleteSession: (id) => ipcRenderer.invoke('delete-session', id),
@@ -181,5 +182,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getUpdateStatus: () => ipcRenderer.invoke('get-update-status'),
   onUpdateStatus: (callback) => {
     ipcRenderer.on('update-status', (_event, status) => callback(status))
+  },
+  onModelSelectionHealed: (callback) => {
+    ipcRenderer.on('model-selection-healed', (_event, payload) => callback(payload))
   },
 })

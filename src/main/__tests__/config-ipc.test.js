@@ -33,6 +33,12 @@ function configIpcHarness({ mode, activeModeId = 'work', activeProvider = 'gemin
       if (id === 'node:crypto') return { randomUUID: () => 'test-uuid' }
       if (id === 'electron') return { ipcMain: { handle: (name, handler) => handlers.set(name, handler) }, screen: {} }
       if (id.includes('llm-factory')) return factory
+      if (id.includes('model-selection')) {
+        return {
+          applyModelSelectionHeal: vi.fn(() => ({ changed: false, message: '' })),
+          publishModelHeal: vi.fn(result => result)
+        }
+      }
       throw new Error(`Unexpected dependency: ${id}`)
     }
   }

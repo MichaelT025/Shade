@@ -1,13 +1,43 @@
 const { ipcMain, Menu, BrowserWindow } = require('electron')
 
-function registerSessionIpcHandlers({ sessionStorage, sendToWindows }) {
-  ipcMain.handle('save-session', async (_event, session) => {
+async function performDeleteAllData({ sessionStorage, configService, clearSettings = false }) {
+  if (!sessionStorage) {
+    return { success: false, error: 'Session storage not initialized' }
+  }
+
+  await sessionStorage.deleteAllSessionData()
+
+  if (clearSettings) {
+    if (!configService?.clearAll) {
+      return { success: false, error: 'Config service not initialized' }
+    }
+    try {
+      configService.clearAll()
+    } catch (error) {
+      console.error('Failed to clear settings:', error)
+      return {
+        success: false,
+        error: 'Conversations and screenshots were deleted. Shade could not delete API keys and settings.'
+      }
+    }
+  }
+
+  return { success: true, clearedSettings: !!clearSettings }
+}
+
+function registerSessionIpcHandlers({ sessionStorage, configService, sendToWindows }) {
+  ipcMain.handle('get-session-save-generation', () => sessionStorage?.saveGeneration)
+
+  ipcMain.handle('save-session', async (_event, session, generation) => {
     try {
       if (!sessionStorage) {
         return { success: false, error: 'Session storage not initialized' }
       }
 
-      const saved = await sessionStorage.saveSession(session)
+      if (generation !== sessionStorage.saveGeneration) {
+        return { success: false, error: 'The session was cleared before it could be saved' }
+      }
+      const saved = await sessionStorage.saveSession(session, generation)
       return { success: true, session: saved }
     } catch (error) {
       console.error('Failed to save session:', error)
@@ -88,26 +118,25 @@ function registerSessionIpcHandlers({ sessionStorage, sendToWindows }) {
     }
   })
 
-  ipcMain.handle('delete-all-data', async () => {
+  ipcMain.handle('delete-all-data', async (_event, options) => {
+    let generation
     try {
-      if (!sessionStorage) {
-        return { success: false, error: 'Session storage not initialized' }
-      }
+      const deletion = performDeleteAllData({
+        sessionStorage,
+        configService,
+        clearSettings: options?.clearSettings === true
+      })
+      generation = sessionStorage?.saveGeneration
+      const result = await deletion
 
-      const sessions = await sessionStorage.getAllSessions()
-      await Promise.all((sessions || []).map(async (s) => {
-        try {
-          await sessionStorage.deleteSession(s.id)
-        } catch (e) {
-          console.error('Failed to delete session during wipe:', s?.id, e)
-        }
-      }))
+      if (result.clearedSettings) sendToWindows('config-changed')
 
-      sendToWindows('session-deleted', null)
-      return { success: true }
+      return result
     } catch (error) {
       console.error('Failed to delete all data:', error)
       return { success: false, error: error.message }
+    } finally {
+      if (generation !== undefined) sendToWindows('session-deleted', null, generation)
     }
   })
 
@@ -200,5 +229,6 @@ function registerSessionIpcHandlers({ sessionStorage, sendToWindows }) {
 }
 
 module.exports = {
+  performDeleteAllData,
   registerSessionIpcHandlers
 }

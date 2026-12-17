@@ -1,5 +1,6 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai')
 const LLMProvider = require('../llm-service')
+const { getBundledDefaultModel } = require('../provider-registry')
 
 /**
  * Google Gemini provider implementation
@@ -9,8 +10,7 @@ class GeminiProvider extends LLMProvider {
   constructor(apiKey, config = {}) {
     super(apiKey, config)
 
-    // Default to gemini-2.5-flash (recommended model)
-    this.modelName = config.model || 'gemini-2.5-flash'
+    this.modelName = config.model || getBundledDefaultModel('gemini')
     this.systemPrompt = config.systemPrompt || ''
 
     // Initialize Gemini client with system instruction if provided

@@ -329,9 +329,27 @@ Tracks completed items against the audit findings. Branch: `fixes`.
 - **Suite after:** 294 pass / 15 skip (was 291 after §3.3 fix; cumulative +6 new tests from both fixes).
 - **Note:** The §8.1 ESM vendoring work (replacing `globalThis.*` globals with direct imports) will make these fallback paths unreachable in practice, but the fail-closed behavior stays as defense-in-depth.
 
+### 2026-11-22
+
+#### ✅ §3.2 First-run default models are retired IDs — FIXED
+- **Commit:** `bf064cb fix(models): replace retired first-run defaults and heal missing selections`
+- **What was done:** New configs use `gemini-3.5-flash-lite`, `grok-4.3`, and `anthropic/claude-sonnet-4.5` for Gemini, Grok, and OpenRouter. Gemini fetches every catalog page before replacing a missing selection or mode override. Anthropic uses its offline catalog for display and preserves stored selections. Shade notifies the user when it replaces a model.
+- **Tests:** `src/services/__tests__/model-selection.test.js`.
+
+#### ✅ §2.2 "Delete Everything" doesn't delete everything — FIXED
+- **Commit:** `7afbd43 fix(privacy): wipe every conversation and screenshot, and keep settings unless asked`
+- **What was done:** `delete-all-data` waits for active autosaves, removes current and legacy session files and screenshots, and rejects saves from before the wipe. With "Also delete API keys and settings" checked, Shade removes any legacy copy of the config and writes the default settings to disk before reporting success.
+- **Tests:** session-storage directory wipe, and `performDeleteAllData` with and without `clearSettings`.
+
+#### ✅ §3.4 Overlay shortcuts hijack the whole OS — FIXED
+- **Commit:** `3ba9b8d fix(shortcuts): keep contested overlay shortcuts inside Shade`
+- **What was done:** `Ctrl+R`, `Ctrl+'`, `Ctrl+Shift+S`, and `Ctrl+M` (Command+Shift+M on macOS) are handled with `before-input-event` on Shade windows, so they run only while Shade is focused. `Ctrl+/` remains the global summon shortcut. `Ctrl+Shift+/` and `Ctrl+Enter` stay global while the overlay is visible, because those chords are specifically for using Shade without focusing it.
+- **Suite after:** 414 pass / 15 skip.
+
 ---
 
-### Still open (pending live-key session or laptop)
+### Still open
 
-- **§3.2** Dead default model IDs + selection-heal — deferred. User principle: models must always come from the API, never a hardcoded static list. Full fix folds §3.2 + §7.6 into one "models-from-API" plan: retire `gemini-2.0-flash-exp` and `grok-vision-beta` defaults, add a heal step (reconcile stored selection against live-fetched list, toast on change), collapse static `models: {}` lists to a minimal bootstrap seed. Needs live API key for smoke-test.
-- **Everything else in §§2–9** — not yet started.
+- **§2.1** Code signing — still needs a certificate and a release-workflow signing step. Not a code change.
+- **§2.3–2.5** Key encryption fallback, guess-based decrypt, and API keys returned to the renderer.
+- **§2.7–2.9, §3.5, §3.7–3.11, §4, §5, §7, §8** — not started. §3.1 and §3.6 were already implemented in the tree before this pass; the July fix log did not record them.

@@ -64,16 +64,16 @@ Press `Ctrl+/` to show the overlay, type a question, and press Enter. To ask abo
 | Shortcut | Action |
 | --- | --- |
 | `Ctrl+/` | Toggle overlay visibility, even when another window is focused |
-| `Ctrl+Shift+/` | Focus the composer while the overlay is visible |
-| `Ctrl+R` | Start a new chat |
+| `Ctrl+Shift+/` | Focus the composer while the overlay is visible, even when another window is focused |
+| `Ctrl+R` | Start a new chat while a Shade window is focused |
 | `Enter` | Send a message |
 | `Shift+Enter` | Insert a newline |
-| `Ctrl+Enter` | Send with a fresh screenshot; empty input uses “Assist” |
-| `Ctrl+'` | Toggle collapsed/expanded view |
-| `Ctrl+Shift+S` | Capture a screenshot |
-| `Ctrl+M` | Toggle the model switcher |
+| `Ctrl+Enter` | Send with a fresh screenshot while the overlay is visible; empty input uses “Assist” |
+| `Ctrl+'` | Toggle collapsed/expanded view while a Shade window is focused |
+| `Ctrl+Shift+S` | Capture a screenshot while a Shade window is focused |
+| `Ctrl+M` | Toggle the model switcher while a Shade window is focused |
 
-Most overlay shortcuts are active only while the overlay is visible, even when another application has keyboard focus. `Ctrl+Enter` sends through the existing screenshot flow without bringing Shade forward. Use the Dashboard to manage sessions and settings. The send button becomes a stop button while a response is generating.
+Most overlay shortcuts run only while a Shade window is focused. `Ctrl+/` still toggles the overlay from any application. `Ctrl+Shift+/` focuses the composer, and `Ctrl+Enter` sends with a screenshot, while the overlay is visible even if another application has keyboard focus. `Ctrl+Enter` does not bring Shade forward. Use the Dashboard to manage sessions and settings. The send button becomes a stop button while a response is generating.
 
 ## Privacy and storage
 

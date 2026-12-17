@@ -88,7 +88,6 @@ class SessionStorage {
       throw new Error('userDataPath is required for SessionStorage')
     }
 
-    this.userDataPath = userDataPath
     this.dataDir = path.join(userDataPath, 'data')
     
     // Ensure data directory exists
@@ -102,14 +101,14 @@ class SessionStorage {
 
     this.sessionsDir = path.join(this.dataDir, 'sessions')
     this.screenshotsDir = path.join(this.dataDir, 'screenshots')
-    this.sessionAssetsRoot = path.join(this.sessionsDir, '_assets') // Kept for legacy ref support if needed, but not used for new files
-
-    // Perform migration if needed
-    this.migrateDataStructure().catch(err => console.error('Data migration failed:', err))
+    this.legacySessionsDir = path.join(userDataPath, 'sessions')
+    this.saveGeneration = 0
+    this.migration = this.migrateDataStructure()
+    this.sessionWrites = this.migration
   }
 
   async migrateDataStructure() {
-    const oldSessionsDir = path.join(this.userDataPath, 'sessions')
+    const oldSessionsDir = this.legacySessionsDir
     
     // If old sessions dir exists and new sessions dir is empty/doesn't exist
     try {
@@ -268,7 +267,20 @@ class SessionStorage {
     return normalized.slice(0, maxLen - 1).trimEnd() + '…'
   }
 
-  async saveSession(session) {
+  queueSessionWrite(write) {
+    const result = this.sessionWrites.then(write)
+    this.sessionWrites = result.catch(() => {})
+    return result
+  }
+
+  async saveSession(session, generation = this.saveGeneration) {
+    if (generation !== this.saveGeneration) {
+      throw new Error('The session was cleared before it could be saved')
+    }
+    return this.queueSessionWrite(() => this.persistSession(session))
+  }
+
+  async persistSession(session) {
     await this.ensureSessionsDir()
 
     const id = safeText(session?.id) || generateId()
@@ -364,7 +376,7 @@ class SessionStorage {
   }
 
   async loadSession(id) {
-    await this.ensureSessionsDir()
+    await this.migration
 
     const filePath = this.sessionPathForId(id)
     const data = await fs.readFile(filePath, 'utf8')
@@ -391,9 +403,14 @@ class SessionStorage {
   }
 
   async getAllSessions() {
-    await this.ensureSessionsDir()
-
-    const files = await fs.readdir(this.sessionsDir)
+    await this.migration
+    let files
+    try {
+      files = await fs.readdir(this.sessionsDir)
+    } catch (error) {
+      if (error.code === 'ENOENT') return []
+      throw error
+    }
     const sessionFiles = files.filter(f => f.endsWith('.json'))
 
     const sessions = []
@@ -435,8 +452,7 @@ class SessionStorage {
   }
 
   async deleteSession(id) {
-    await this.ensureSessionsDir()
-
+    await this.migration
     const filePath = this.sessionPathForId(id)
     await fs.rm(filePath, { force: true })
 
@@ -451,7 +467,22 @@ class SessionStorage {
     return true
   }
 
+  deleteAllSessionData() {
+    // Reject autosaves from the old conversation as soon as the wipe is queued.
+    this.saveGeneration += 1
+    return this.queueSessionWrite(async () => {
+      const removeOptions = { recursive: true, force: true, maxRetries: 3 }
+      await fs.rm(this.legacySessionsDir, removeOptions)
+      await fs.rm(this.sessionsDir, removeOptions)
+      await fs.rm(this.screenshotsDir, removeOptions)
+      await fs.mkdir(this.sessionsDir, { recursive: true })
+      await fs.mkdir(this.screenshotsDir, { recursive: true })
+      return true
+    })
+  }
+
   async renameSession(id, newTitle) {
+    const generation = this.saveGeneration
     // Load session to verify existence and get content
     const session = await this.loadSession(id)
     if (!session) {
@@ -462,23 +493,25 @@ class SessionStorage {
     session.title = safeText(newTitle).trim() || 'New Chat'
     
     // Save updated session
-    return this.saveSession(session)
+    return this.saveSession(session, generation)
   }
 
   async toggleSessionSaved(id) {
+    const generation = this.saveGeneration
     const session = await this.loadSession(id)
     if (!session) throw new Error('Session not found')
 
     session.isSaved = !session.isSaved
-    return this.saveSession(session)
+    return this.saveSession(session, generation)
   }
 
   async setSessionSaved(id, isSaved) {
+    const generation = this.saveGeneration
     const session = await this.loadSession(id)
     if (!session) throw new Error('Session not found')
     
     session.isSaved = !!isSaved
-    return this.saveSession(session)
+    return this.saveSession(session, generation)
   }
 
   async searchSessions(query) {
@@ -491,8 +524,6 @@ class SessionStorage {
   }
 
   async cleanupOldSessions() {
-    await this.ensureSessionsDir()
-
     const sessions = await this.getAllSessions()
     const now = Date.now()
     const maxAgeMs = 30 * 24 * 60 * 60 * 1000

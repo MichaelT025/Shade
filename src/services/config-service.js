@@ -104,8 +104,8 @@ function migrateConfig(oldConfig) {
   }
 
   // Migrate provider configs
-  if (oldConfig.geminiConfig) {
-    newConfig.providers.gemini.model = oldConfig.geminiConfig.model || 'gemini-2.5-flash'
+  if (oldConfig.geminiConfig?.model) {
+    newConfig.providers.gemini.model = oldConfig.geminiConfig.model
   }
   if (oldConfig.openaiConfig) {
     newConfig.providers.openai.model = oldConfig.openaiConfig.model || 'gpt-4.1'
@@ -154,6 +154,7 @@ class ConfigService {
     
     // Migration: Check for old config file in root
     const oldConfigPath = path.join(userDataPath, 'shade-config.json')
+    this.legacyConfigPath = oldConfigPath
     if (fs.existsSync(oldConfigPath) && !fs.existsSync(this.configPath)) {
       try {
         fs.renameSync(oldConfigPath, this.configPath)
@@ -559,8 +560,12 @@ Memory:
    * Clear all configuration (reset to defaults)
    */
   clearAll() {
-    this.config = JSON.parse(JSON.stringify(this.defaultConfig))
-    this.saveConfig()
+    const defaults = JSON.parse(JSON.stringify(this.defaultConfig))
+    if (this.legacyConfigPath !== this.configPath) {
+      fs.rmSync(this.legacyConfigPath, { force: true })
+    }
+    writeFileAtomicSync(this.configPath, JSON.stringify(defaults, null, 2), 'utf8')
+    this.config = defaults
   }
 
   /**

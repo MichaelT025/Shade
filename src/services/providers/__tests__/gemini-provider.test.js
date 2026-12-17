@@ -36,8 +36,8 @@ describe('GeminiProvider', () => {
       expect(provider.apiKey).toBe('test-api-key-123')
     })
 
-    test('should use default model (gemini-2.5-flash)', () => {
-      expect(provider.modelName).toBe('gemini-2.5-flash')
+    test('uses the current Gemini default model', () => {
+      expect(provider.modelName).toBe('gemini-3.5-flash-lite')
     })
 
     test('should use custom model from config', () => {

@@ -35,7 +35,7 @@ class ModelRefreshService {
    * Refresh models for a specific provider
    * @param {string} providerId - Provider ID
    * @param {string} apiKey - API key (optional for some providers)
-   * @returns {Promise<{success: boolean, models: Object, error?: string}>}
+   * @returns {Promise<{success: boolean, models?: Object, canReconcileSelection?: boolean, error?: string}>}
    */
   async refreshModels(providerId, apiKey = '') {
     const provider = ProviderRegistry.getProvider(providerId)
@@ -58,8 +58,8 @@ class ModelRefreshService {
           models = await this.fetchOpenAIModels(apiKey)
           break
         case 'anthropic':
-          models = await this.fetchAnthropicModels()
-          break
+          // The bundled catalog cannot establish which models the account can use.
+          return { success: true, models: provider.models, canReconcileSelection: false }
         case 'openai-compatible':
           models = await this.fetchOpenAICompatibleModels(providerId, provider.baseUrl, apiKey)
           break
@@ -70,7 +70,7 @@ class ModelRefreshService {
       // Update provider registry with new models
       ProviderRegistry.updateProviderModels(providerId, models)
 
-      return { success: true, models: ProviderRegistry.getProvider(providerId).models }
+      return { success: true, models: ProviderRegistry.getProvider(providerId).models, canReconcileSelection: true }
     } catch (error) {
       console.error(`Error refreshing models for ${providerId}:`, error)
       return { success: false, error: error.message }
@@ -87,25 +87,33 @@ class ModelRefreshService {
       throw new Error('API key required for Gemini')
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
-    const response = await this.httpsRequest(url)
-    const data = safeParseJson(response, {})
+    const url = new URL('https://generativelanguage.googleapis.com/v1beta/models')
+    const headers = { 'x-goog-api-key': apiKey }
+    const models = new Map()
+    const seenTokens = new Set()
+    let pageToken
+    do {
+      if (pageToken) url.searchParams.set('pageToken', pageToken)
+      const response = await this.httpsRequest(url.toString(), headers)
+      const page = safeParseJson(response, null)
+      if (!Array.isArray(page?.models)) return {}
 
-    const models = {}
-    if (data.models && Array.isArray(data.models)) {
-      // Filter for models that support generateContent (chat/vision)
-      data.models
-        .filter(m => m.supportedGenerationMethods?.includes('generateContent'))
-        .forEach(model => {
-          // Extract model ID (e.g., "models/gemini-2.0-flash-exp" -> "gemini-2.0-flash-exp")
-          const modelId = model.name.replace('models/', '')
-          models[modelId] = {
-            name: model.displayName || modelId
-          }
-        })
-    }
+      for (const model of page.models) {
+        if (typeof model?.name !== 'string' || !model.name.startsWith('models/')) return {}
+        if (model.supportedGenerationMethods?.includes('generateContent')) {
+          const id = model.name.slice('models/'.length)
+          if (!id) return {}
+          models.set(id, { name: model.displayName || id })
+        }
+      }
 
-    return models
+      pageToken = page.nextPageToken
+      if (pageToken == null || pageToken === '') break
+      if (typeof pageToken !== 'string' || seenTokens.has(pageToken)) return {}
+      seenTokens.add(pageToken)
+    } while (pageToken)
+
+    return Object.fromEntries(models)
   }
 
   /**
@@ -163,15 +171,6 @@ class ModelRefreshService {
     // Check for vision keywords or o-series models
     return visionKeywords.some(keyword => modelId.includes(keyword)) ||
            modelId.match(/^o\d/)
-  }
-
-  /**
-   * Return the shared bundled Claude catalog as the offline fallback.
-   * An authenticated model-list adapter can replace this in a later phase.
-   * @returns {Promise<Object>} Models object
-   */
-  async fetchAnthropicModels() {
-    return ProviderRegistry.getDefaultModels('anthropic')
   }
 
   async fetchGatewayModels(providerId, provider, apiKey) {

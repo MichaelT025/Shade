@@ -614,6 +614,19 @@
       margin-top: var(--space-12);
     }
 
+    .delete-all-option {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-8);
+      margin: 0 0 var(--space-12) 0;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .delete-all-option input {
+      margin-top: 2px;
+    }
+
     /* Checkbox Styles */
     .session-checkbox-container {
       display: flex;
@@ -1658,7 +1671,11 @@
         </div>
         <h2 class="modal-title-reset">Delete All Data?</h2>
       </div>
-      <p>This will permanently delete ALL conversations and screenshots. This action cannot be undone.</p>
+      <p>This permanently deletes every conversation and screenshot, including files Shade could not read. API keys and settings stay unless you check the option below.</p>
+      <label class="delete-all-option" for="delete-all-data-clear-settings">
+        <input id="delete-all-data-clear-settings" type="checkbox" />
+        <span>Also delete API keys and settings</span>
+      </label>
       <div class="modal-actions">
         <button id="delete-all-data-cancel" class="mini-btn" type="button">Cancel</button>
         <button id="delete-all-data-confirm" class="mini-btn danger btn-danger-solid" type="button">Delete Everything</button>

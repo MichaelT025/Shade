@@ -1,5 +1,6 @@
 const { BrowserWindow, screen, shell, ipcMain } = require('electron')
 const path = require('path')
+const { matchFocusedShadeShortcut } = require('../focused-shortcuts')
 
 function isAllowedInternalUrl(url) {
   return url.startsWith('file://') || url.startsWith('http://localhost')
@@ -159,6 +160,33 @@ function createWindowManager({ rendererPath, getIconPath, configService, onOverl
     })
   }
 
+  function dispatchFocusedShortcut(action) {
+    if (action === 'toggle-model-switcher') {
+      toggleModelSwitcherWindow()
+      return
+    }
+
+    if (!mainWindow || mainWindow.isDestroyed()) return
+
+    const channels = {
+      'new-chat': 'new-chat',
+      'toggle-collapse': 'toggle-collapse',
+      'capture-screenshot': 'capture-screenshot'
+    }
+    const channel = channels[action]
+    if (channel) mainWindow.webContents.send(channel)
+  }
+
+  function attachFocusedShortcuts(win) {
+    if (!win?.webContents?.on) return
+    win.webContents.on('before-input-event', (event, input) => {
+      const action = matchFocusedShadeShortcut(input)
+      if (!action) return
+      if (typeof event?.preventDefault === 'function') event.preventDefault()
+      dispatchFocusedShortcut(action)
+    })
+  }
+
   function createMainWindow() {
     const primaryDisplay = screen.getPrimaryDisplay()
     const { workArea } = primaryDisplay
@@ -196,6 +224,7 @@ function createWindowManager({ rendererPath, getIconPath, configService, onOverl
     })
 
     attachNavigationGuards(mainWindow)
+    attachFocusedShortcuts(mainWindow)
 
     overlayExpandedBounds = mainWindow.getBounds()
 
@@ -352,6 +381,7 @@ function createWindowManager({ rendererPath, getIconPath, configService, onOverl
     })
 
     attachNavigationGuards(settingsWindow)
+    attachFocusedShortcuts(settingsWindow)
     settingsWindow.loadFile(path.join(rendererPath, 'homepage.html'))
 
     settingsWindow.once('ready-to-show', () => {
@@ -424,6 +454,7 @@ function createWindowManager({ rendererPath, getIconPath, configService, onOverl
     })
 
     attachNavigationGuards(modelSwitcherWindow)
+    attachFocusedShortcuts(modelSwitcherWindow)
     modelSwitcherWindow.loadFile(path.join(rendererPath, 'model-switcher.html'))
 
     modelSwitcherWindow.once('ready-to-show', () => {
