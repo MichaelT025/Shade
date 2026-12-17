@@ -20,6 +20,7 @@ import { setupScreenshotPreview, clearScreenshotChip } from './utils/screenshot-
 const messages = [] // Chat history array (for UI display)
 let currentSessionId = null
 let currentConversationId = createConversationId()
+let sessionSaveGeneration
 let memoryManager = null // Memory manager instance (for context optimization)
 let capturedScreenshot = null // Current screenshot base64
 let capturedThumbnail = null // Screenshot thumbnail for preview
@@ -330,6 +331,7 @@ async function saveCurrentSession() {
     return
   }
   const conversationId = currentConversationId
+  const generation = sessionSaveGeneration
   const sessionId = currentSessionId
   const messagesSnapshot = messages.slice()
   const activeProviderResult = await window.electronAPI.getActiveProvider()
@@ -351,7 +353,8 @@ async function saveCurrentSession() {
   })
   sessionPayload.conversationId = conversationId
 
-  const result = await window.electronAPI.saveSession(sessionPayload)
+  if (generation !== sessionSaveGeneration) return
+  const result = await window.electronAPI.saveSession(sessionPayload, generation)
   if (result?.success && result.session?.id && currentConversationId === conversationId) {
     currentSessionId = result.session.id
   }
@@ -623,6 +626,13 @@ async function init() {
     appLogoSrc = existingLogo.src
   }
 
+  window.electronAPI.onSessionDeleted((sessionId, generation) => {
+    if (generation !== undefined) sessionSaveGeneration = generation
+    if (!sessionId || currentSessionId === sessionId) handleNewChat()
+  })
+  const initialGeneration = await window.electronAPI.getSessionSaveGeneration()
+  sessionSaveGeneration ??= initialGeneration
+
   // Initialize memory manager with history limit from settings
   const historyLimitResult = await window.electronAPI.getHistoryLimit()
   const historyLimit = historyLimitResult.success ? historyLimitResult.limit : 10
@@ -711,13 +721,6 @@ async function init() {
     if (payload?.message) showToast(payload.message, 'info', 5000)
   })
 
-  // If the current session is deleted from the dashboard, reset the overlay.
-  window.electronAPI.onSessionDeleted?.((sessionId) => {
-    if (!sessionId || currentSessionId === sessionId) {
-      handleNewChat()
-    }
-  })
- 
   // Config changed handler (from settings window)
   window.electronAPI.onConfigChanged(async () => {
     console.log('Config changed, refreshing modes...')

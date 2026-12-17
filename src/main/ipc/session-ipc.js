@@ -18,13 +18,18 @@ async function performDeleteAllData({ sessionStorage, configService, clearSettin
 }
 
 function registerSessionIpcHandlers({ sessionStorage, configService, sendToWindows }) {
-  ipcMain.handle('save-session', async (_event, session) => {
+  ipcMain.handle('get-session-save-generation', () => sessionStorage?.saveGeneration)
+
+  ipcMain.handle('save-session', async (_event, session, generation) => {
     try {
       if (!sessionStorage) {
         return { success: false, error: 'Session storage not initialized' }
       }
 
-      const saved = await sessionStorage.saveSession(session)
+      if (generation !== sessionStorage.saveGeneration) {
+        return { success: false, error: 'The session was cleared before it could be saved' }
+      }
+      const saved = await sessionStorage.saveSession(session, generation)
       return { success: true, session: saved }
     } catch (error) {
       console.error('Failed to save session:', error)
@@ -106,22 +111,24 @@ function registerSessionIpcHandlers({ sessionStorage, configService, sendToWindo
   })
 
   ipcMain.handle('delete-all-data', async (_event, options) => {
+    let generation
     try {
-      const result = await performDeleteAllData({
+      const deletion = performDeleteAllData({
         sessionStorage,
         configService,
         clearSettings: options?.clearSettings === true
       })
+      generation = sessionStorage?.saveGeneration
+      const result = await deletion
 
-      if (result.success) {
-        sendToWindows('session-deleted', null)
-        if (result.clearedSettings) sendToWindows('config-changed')
-      }
+      if (result.clearedSettings) sendToWindows('config-changed')
 
       return result
     } catch (error) {
       console.error('Failed to delete all data:', error)
       return { success: false, error: error.message }
+    } finally {
+      if (generation !== undefined) sendToWindows('session-deleted', null, generation)
     }
   })
 

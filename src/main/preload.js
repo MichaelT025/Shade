@@ -41,7 +41,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Listen for session deletion (from dashboard)
   onSessionDeleted: (callback) => {
-    ipcRenderer.on('session-deleted', (_event, sessionId) => callback(sessionId))
+    ipcRenderer.on('session-deleted', (_event, sessionId, generation) => callback(sessionId, generation))
   },
 
   // Listen for config changes (from settings window)
@@ -161,7 +161,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkModelCacheStale: (providerId) => ipcRenderer.invoke('check-model-cache-stale', providerId),
 
   // Session storage
-  saveSession: (session) => ipcRenderer.invoke('save-session', session),
+  getSessionSaveGeneration: () => ipcRenderer.invoke('get-session-save-generation'),
+  saveSession: (session, generation) => ipcRenderer.invoke('save-session', session, generation),
   loadSession: (id) => ipcRenderer.invoke('load-session', id),
   getAllSessions: () => ipcRenderer.invoke('get-all-sessions'),
   deleteSession: (id) => ipcRenderer.invoke('delete-session', id),

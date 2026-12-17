@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vitest'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import fs from 'fs/promises'
 import path from 'path'
 
@@ -715,6 +715,59 @@ describe('SessionStorage', () => {
       expect(screenshots).toEqual([])
       expect(await fs.readFile(configPath, 'utf8')).toContain('gemini')
       await expect(sessionStorage.loadSession(saved.id)).rejects.toThrow()
+    })
+
+    test('removes legacy copies even when startup migration is running', async () => {
+      await sessionStorage.saveSession({ id: 'older' })
+      await sessionStorage.writeScreenshot('older', 'shot', 'aW1hZ2U=')
+      const legacyDir = path.join(testDir, 'sessions')
+      const screenshots = path.join(legacyDir, '_assets', 'older', 'screenshots')
+      await fs.mkdir(screenshots, { recursive: true })
+      await fs.writeFile(path.join(legacyDir, 'older.json'), '{"id":"older"}')
+      await fs.writeFile(path.join(legacyDir, 'migrating.json'), '{"id":"migrating"}')
+      await fs.writeFile(path.join(screenshots, 'shot.jpg'), 'legacy image')
+
+      const restarting = new SessionStorage(testDir)
+      await restarting.deleteAllSessionData()
+
+      const restarted = new SessionStorage(testDir)
+      expect(await restarted.getAllSessions()).toEqual([])
+      expect(await fs.readdir(restarted.screenshotsDir)).toEqual([])
+      await expect(fs.stat(legacyDir)).rejects.toHaveProperty('code', 'ENOENT')
+    })
+
+    test('waits for an active autosave and rejects late saves from before the wipe', async () => {
+      const generation = sessionStorage.saveGeneration
+      const session = {
+        id: 'old-chat',
+        messages: [{ id: 'shot', type: 'user', hasScreenshot: true, screenshotBase64: 'aW1hZ2U=' }]
+      }
+      let releaseWrite
+      const writeGate = new Promise(resolve => { releaseWrite = resolve })
+      let screenshotStarted
+      const started = new Promise(resolve => { screenshotStarted = resolve })
+      const writeScreenshot = sessionStorage.writeScreenshot.bind(sessionStorage)
+      vi.spyOn(sessionStorage, 'writeScreenshot').mockImplementationOnce(async (...args) => {
+        screenshotStarted()
+        await writeGate
+        return writeScreenshot(...args)
+      })
+      const saving = sessionStorage.saveSession(session, generation)
+      await started
+
+      const wiping = sessionStorage.deleteAllSessionData()
+      try {
+        await expect(sessionStorage.saveSession(session, generation)).rejects.toThrow('cleared')
+      } finally {
+        releaseWrite()
+      }
+      await Promise.all([saving, wiping])
+
+      await expect(sessionStorage.saveSession(session, generation)).rejects.toThrow('cleared')
+      expect(await sessionStorage.getAllSessions()).toEqual([])
+      expect(await fs.readdir(sessionStorage.screenshotsDir)).toEqual([])
+      await expect(sessionStorage.saveSession({ id: 'new-chat' }, sessionStorage.saveGeneration))
+        .resolves.toHaveProperty('id', 'new-chat')
     })
   })
 })
